@@ -178,6 +178,13 @@ class StreamSessionViewModel: ObservableObject {
               self.hasReceivedFirstFrame = true
             }
           }
+          // Bridge into the LiveKit room -- this is what the call screen
+          // actually renders. Without this the placeholder never clears even
+          // though frames are arriving, because pushGlassesFrame was only
+          // ever wired up on the background path below.
+          if let pixelBuffer = CMSampleBufferGetImageBuffer(videoFrame.sampleBuffer) {
+            self.onDecodedFrame?(pixelBuffer)
+          }
         } else {
           // In background: makeUIImage() uses VideoToolbox GPU rendering which iOS suspends.
           // Instead, use our VideoDecoder (VTDecompressionSession) to decode compressed
