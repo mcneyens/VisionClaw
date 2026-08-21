@@ -270,11 +270,16 @@ final class LiveKitSession: NSObject, ObservableObject {
         if usingGlassesSource {
           // Glasses frames arrive via pushGlassesFrame; publish a buffer
           // track with camera source so mute/freeze/agent logic is identical.
+          // Wire the capturer BEFORE start()/publish() -- same order as
+          // startPreview() below -- so DAT frames already flowing can reach
+          // the track while the SFU negotiates. Assigning it only after
+          // publish() succeeds starves publish() of the first frame it
+          // waits on, which is why this was timing out.
           let track = LocalVideoTrack.createBufferTrack(name: "glasses", source: .camera)
+          glassesCapturerBox.capturer = track.capturer as? BufferCapturer
           try await track.start()
           _ = try await room.localParticipant.publish(videoTrack: track)
           localVideoTrack = track
-          glassesCapturerBox.capturer = track.capturer as? BufferCapturer
         } else {
           // A video-call SDK defaults to the selfie camera; this app is a pair
           // of eyes on the world, so it opens on the back camera.
